@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>联鲸-推流网关-H618 产品介绍</title>
+<style>
+    /* 基础重置 */
+    .lj-product-intro { font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 900px; margin: 0 auto; padding: 40px; background: #fff; border-radius: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
+    .lj-product-intro h1, .lj-product-intro h2, .lj-product-intro h3 { color: #2c3e50; margin-top: 1.5em; margin-bottom: 0.8em; }
+    .lj-product-intro h1 { text-align: center; border-bottom: 3px solid #1890ff; padding-bottom: 20px; color: #1890ff; font-size: 2.2em; margin-top: 0; }
+    .lj-product-intro h2 { border-left: 5px solid #1890ff; padding-left: 15px; background: linear-gradient(to right, #f0f7ff, #fff); padding: 10px 15px; border-radius: 0 4px 4px 0; font-size: 1.5em; }
+    .lj-product-intro p { margin-bottom: 1.2em; text-align: justify; font-size: 1.05em; }
+    .lj-product-intro ul { margin-bottom: 1.2em; padding-left: 25px; }
+    .lj-product-intro li { margin-bottom: 0.6em; }
+    .lj-product-intro .highlight { color: #1890ff; font-weight: bold; }
+    
+    /* 特性网格 */
+    .lj-product-intro .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; margin: 30px 0; }
+    .lj-product-intro .feature-card { border: 1px solid #e8e8e8; border-radius: 10px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: all 0.3s ease; background: #fff; }
+    .lj-product-intro .feature-card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(24, 144, 255, 0.15); border-color: #1890ff; }
+    .lj-product-intro .feature-icon { font-size: 32px; margin-bottom: 15px; color: #1890ff; background: #e6f7ff; width: 60px; height: 60px; line-height: 60px; text-align: center; border-radius: 50%; }
+    .lj-product-intro .feature-title { font-weight: bold; font-size: 18px; margin-bottom: 10px; color: #333; }
+    .lj-product-intro .feature-desc { color: #666; font-size: 0.95em; line-height: 1.5; }
+
+    /* 图片占位符 */
+    .lj-product-intro .img-placeholder { width: 100%; height: 300px; background: #f9f9f9; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #999; border: 2px dashed #ddd; border-radius: 10px; margin: 30px 0; position: relative; overflow: hidden; transition: border-color 0.3s; }
+    .lj-product-intro .img-placeholder:hover { border-color: #1890ff; color: #1890ff; }
+    .lj-product-intro .img-placeholder::after { content: "此处建议插入：产品实物图或系统界面截图"; margin-top: 10px; font-size: 0.9em; }
+    .lj-product-intro .img-icon { font-size: 40px; opacity: 0.5; }
+
+    /* 表格样式 */
+    .lj-product-intro table { width: 100%; border-collapse: collapse; margin: 25px 0; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .lj-product-intro th, .lj-product-intro td { border: 1px solid #eee; padding: 15px; text-align: left; }
+    .lj-product-intro th { background-color: #fafafa; color: #333; font-weight: 600; width: 30%; }
+    .lj-product-intro tr:hover td { background-color: #fdfdfd; }
+
+    /* 步骤样式 */
+    .lj-product-intro .step-box { background: #fff; border-left: 4px solid #52c41a; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-radius: 0 8px 8px 0; position: relative; }
+    .lj-product-intro .step-num { font-weight: 800; color: #52c41a; font-size: 1.1em; margin-right: 10px; display: inline-block; min-width: 60px; }
+    .lj-product-intro code { background: #f6f6f6; padding: 3px 8px; border-radius: 4px; font-family: Consolas, Monaco, monospace; color: #c41d7f; border: 1px solid #eee; }
+
+    /* 响应式 */
+    @media (max-width: 600px) {
+        .lj-product-intro { padding: 20px; }
+        .lj-product-intro h1 { font-size: 1.8em; }
+        .lj-product-intro .feature-grid { grid-template-columns: 1fr; }
+    }
+</style>
+</head>
+<body>
+
+<div class="lj-product-intro">
+    <!-- 头部 -->
+    <div style="text-align: center; margin-bottom: 40px;">
+        <!-- 实际使用时请替换为真实 Logo 图片地址 -->
+        <!-- <img src="logo.png" alt="联鲸 Logo" style="height: 80px; margin-bottom: 15px; display: inline-block;"> -->
+        <h1>联鲸-推流网关-H618</h1>
+        <p style="font-size: 1.3em; color: #555; text-align: center; font-weight: 300;">
+            专为安防监控直播打造的高性能边缘计算网关
+        </p>
+        <div style="margin-top: 20px;">
+            <span style="background: #e6f7ff; color: #1890ff; padding: 5px 15px; border-radius: 20px; font-size: 0.9em; margin: 0 5px;">ONVIF 自动发现</span>
+            <span style="background: #f6ffed; color: #52c41a; padding: 5px 15px; border-radius: 20px; font-size: 0.9em; margin: 0 5px;">H.265 透传</span>
+            <span style="background: #fff7e6; color: #fa8c16; padding: 5px 15px; border-radius: 20px; font-size: 0.9em; margin: 0 5px;">云台控制</span>
+        </div>
+    </div>
+
+    <!-- 产品概述 -->
+    <h2>1. 产品概述</h2>
+    <p>
+        <span class="highlight">联鲸-推流网关-H618</span> 是一款基于高性能全志 H618 芯片打造的专业级智能边缘推流设备。它致力于解决传统安防摄像头接入互联网直播平台的难题，能够将局域网内的 RTSP 监控视频流，实时、稳定地转码并推送到 RTMP 服务器（如 ZLMediaKit、Nginx、斗鱼、B站、微信视频号等）。
+    </p>
+    <p>
+        系统内置强大的 <span class="highlight">ONVIF 自动发现引擎</span>，支持一键扫描局域网内的海康、萤石、大华等主流品牌摄像头，自动提取流地址，无需繁琐配置。配合可视化的 Web 管理界面，让监控直播变得前所未有的简单。
+    </p>
+
+    <div class="img-placeholder">
+        <div class="img-icon">🖥️</div>
+    </div>
+
+    <!-- 核心功能 -->
+    <h2>2. 核心功能</h2>
+    <div class="feature-grid">
+        <div class="feature-card">
+            <div class="feature-icon">🔍</div>
+            <div class="feature-title">智能设备发现</div>
+            <div class="feature-desc">采用广播与组播双模搜索技术，一键扫描局域网内所有 ONVIF 设备，自动识别 IP、型号及 RTSP 地址，告别手动输入的烦恼。</div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🚀</div>
+            <div class="feature-title">高性能并发推流</div>
+            <div class="feature-desc">搭载 H618 四核 64 位处理器，性能强劲。支持多路高清视频流并发推送，采用 Copy 模式透传技术，极低延迟，画质无损。</div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🛡️</div>
+            <div class="feature-title">工业级稳定性</div>
+            <div class="feature-desc">内置软件看门狗与断流自动重连机制，遇网络波动自动恢复。配置参数自动持久化保存，断电重启后零人工干预自动上线。</div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🎮</div>
+            <div class="feature-title">云台控制 (PTZ)</div>
+            <div class="feature-desc">深度集成 ONVIF 协议，直接在网关后台即可控制摄像头云台，支持上下左右转动、变倍缩放及预设位调用，远程巡检更便捷。</div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📊</div>
+            <div class="feature-title">全景状态监控</div>
+            <div class="feature-desc">实时可视化展示 CPU 使用率、内存占用、实时上传/下载网速。内置智能容量评估算法，动态建议可增加的推流路数。</div>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🔒</div>
+            <div class="feature-title">安全认证机制</div>
+            <div class="feature-desc">提供 Web 管理后台密码登录保护，支持 Session 会话管理，有效防止未授权访问，保障监控系统的安全性。</div>
+        </div>
+    </div>
+
+    <!-- 性能参数 -->
+    <h2>3. 技术规格</h2>
+    <table>
+        <tr>
+            <th>项目</th>
+            <th>参数指标</th>
+        </tr>
+        <tr>
+            <td>核心处理器</td>
+            <td>Allwinner H618 Quad-core Cortex-A53 @ 1.5GHz</td>
+        </tr>
+        <tr>
+            <td>操作系统</td>
+            <td>Linux (Ubuntu/Debian based) + Python 3</td>
+        </tr>
+        <tr>
+            <td>输入协议</td>
+            <td>RTSP (Real Time Streaming Protocol), ONVIF Profile S/T</td>
+        </tr>
+        <tr>
+            <td>输出协议</td>
+            <td>RTMP (Real Time Messaging Protocol) / HTTP-FLV (预览)</td>
+        </tr>
+        <tr>
+            <td>视频处理</td>
+            <td>H.264 / H.265 (Copy 模式透传，低负载)</td>
+        </tr>
+        <tr>
+            <td>管理界面</td>
+            <td>Web UI (Vue.js + Axios，响应式设计)</td>
+        </tr>
+        <tr>
+            <td>特色功能</td>
+            <td>实时网速检测、容量预估、云台控制、快照预览、Logo上传</td>
+        </tr>
+    </table>
+
+    <!-- 使用说明 -->
+    <h2>4. 快速使用指南</h2>
+    
+    <div class="step-box">
+        <span class="step-num">Step 1</span> <b>登录系统</b><br>
+        <p>设备上电并接入网络后，通过电脑或手机浏览器访问设备 IP（端口 8000）。<br>
+        系统默认开启安全认证，请输入管理员密码登录（默认密码：<code>admin</code>）。</p>
+    </div>
+
+    <div class="step-box">
+        <span class="step-num">Step 2</span> <b>配置推流服务器</b><br>
+        <p>在首页“智能设备搜索”区域，填写您的 RTMP 服务器推流根地址。<br>
+        例如：<code>rtmp://your-server-ip:1935/live</code><br>
+        <small style="color: #888;">* 系统会自动在根地址后拼接设备 ID 生成完整的推流地址。</small></p>
+    </div>
+
+    <div class="step-box">
+        <span class="step-num">Step 3</span> <b>搜索并添加摄像头</b><br>
+        <p>输入摄像头的 ONVIF 账号密码（通常为 admin/123456 或设备机身标签上的验证码）。<br>
+        点击 <b>“🔍 自动搜索并生成”</b> 按钮。<br>
+        系统将列出局域网内发现的所有设备，点击右侧 <b>“添加”</b> 即可立即开始推流。</p>
+    </div>
+
+    <div class="step-box">
+        <span class="step-num">Step 4</span> <b>状态监控与管理</b><br>
+        <p>在首页顶部卡片查看实时 <b>上传速度</b> 和 <b>CPU 负载</b>。<br>
+        如果“预估可增加路数”显示为正数，您可以继续添加更多摄像头。<br>
+        点击“ONVIF控制”可打开云台控制面板进行方向调节。</p>
+    </div>
+
+    <div class="img-placeholder" style="height: 200px;">
+        <div class="img-icon">📸</div>
+    </div>
+
+    <p style="text-align: center; margin-top: 50px; color: #999; font-size: 0.9em; border-top: 1px solid #eee; padding-top: 20px;">
+        &copy; 2025 联鲸智能科技 | 致力于提供最优质的物联网音视频解决方案
+    </p>
+</div>
+
+</body>
+</html>

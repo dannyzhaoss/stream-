@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>联鲸-推流网关-H618</title>
+    <script src="/static/js/vue.global.min.js"></script>
+    <script src="/static/js/axios.min.js"></script>
+    <script src="/static/js/flv.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background-color: #f0f2f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+        .stat-item { text-align: center; }
+        .stat-value { font-size: 24px; font-weight: bold; color: #1890ff; }
+        .stat-label { color: #666; font-size: 14px; }
+        .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; color: white; background-color: #1890ff; }
+        .btn-danger { background-color: #ff4d4f; }
+        .btn:disabled { background-color: #ccc; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        input { padding: 8px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box; }
+        .form-group { margin-bottom: 15px; }
+        .preview-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .preview-content { background: black; padding: 10px; border-radius: 8px; width: 80%; max-width: 800px; }
+        video { width: 100%; height: auto; }
+        .close-btn { float: right; color: white; cursor: pointer; font-size: 24px; }
+        .login-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f0f2f5; display: flex; justify-content: center; align-items: center; z-index: 2000; }
+        .login-card { background: white; padding: 40px; border-radius: 8px; width: 320px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); text-align: center; }
+    </style>
+</head>
+<body>
+    <div id="app" class="container">
+        <!-- 登录弹窗 -->
+        <div class="login-modal" v-if="!isLoggedIn">
+            <div class="login-card">
+                <img src="/static/logo.png" style="height: 60px; margin-bottom: 20px;" onerror="this.style.display='none'">
+                <h2 style="margin-top: 0; color: #333; margin-bottom: 30px;">联鲸-推流网关-H618</h2>
+                <div class="form-group">
+                    <input type="password" v-model="loginForm.password" placeholder="请输入管理员密码" @keyup.enter="login" style="height: 40px;">
+                </div>
+                <button class="btn" @click="login" style="width: 100%; height: 40px; font-size: 16px;">登录</button>
+                <div v-if="loginError" style="color: #ff4d4f; margin-top: 15px; font-size: 14px;">{{ loginError }}</div>
+            </div>
+        </div>
+
+        <div class="header">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <img src="/static/logo.png" alt="Logo" style="height: 50px; cursor: pointer;" @click="triggerUpload" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+                <h1 style="margin: 0; font-size: 24px; color: #333;">联鲸-推流网关-H618</h1>
+                <input type="file" ref="fileInput" style="display: none" accept="image/*" @change="handleFileUpload">
+            </div>
+            <div>
+                <a href="/static/wifi.html" class="btn" style="margin-right: 10px; text-decoration: none; background-color: #13c2c2;">WIFI配置</a>
+                <a href="/static/intro.html" target="_blank" class="btn" style="margin-right: 10px; text-decoration: none; background-color: #fa8c16;">产品介绍</a>
+                <button class="btn" @click="fetchData" style="margin-right: 10px;">刷新状态</button>
+                <button class="btn btn-danger" @click="logout">退出</button>
+            </div>
+        </div>
+
+        <!-- 系统状态 -->
+        <div class="card">
+            <h3>系统状态与容量评估</h3>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value">{{ stats.cpu_percent }}%</div>
+                    <div class="stat-label">CPU 总使用率</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">{{ stats.memory_percent }}%</div>
+                    <div class="stat-label">内存 使用率</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">{{ formatBytes(stats.net_speed_sent) }}/s</div>
+                    <div class="stat-label">上传速度</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">{{ formatBytes(stats.net_speed_recv) }}/s</div>
+                    <div class="stat-label">下载速度</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" style="color: #52c41a;">{{ stats.active_streams }}</div>
+                    <div class="stat-label">当前活跃推流</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" style="color: #faad14;">{{ stats.avg_stream_cpu }}%</div>
+                    <div class="stat-label">单路推流平均 CPU</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" style="color: #722ed1;">+{{ stats.est_extra_streams }}</div>
+                    <div class="stat-label">预估可增加路数</div>
+                </div>
+            </div>
+            <div style="margin-top: 15px; font-size: 12px; color: #888; text-align: center;">
+                * 容量评估基于当前 CPU 负载 (安全水位 85%) 和平均单路消耗动态计算，仅供参考。
+            </div>
+        </div>
+
+        <!-- 智能搜索 -->
+        <div class="card">
+            <h3>智能设备搜索</h3>
+            <div style="background: #e6f7ff; padding: 20px; border-radius: 4px; margin-bottom: 15px; border: 1px solid #91d5ff;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr 2fr auto; gap: 20px; align-items: start;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="display: block; margin-bottom: 8px; font-weight: 500;">摄像头账号</label>
+                        <input v-model="discovery.username" placeholder="默认 admin" style="width: 100%;">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="display: block; margin-bottom: 8px; font-weight: 500;">摄像头密码</label>
+                        <input v-model="discovery.password" type="password" placeholder="默认 123456" style="width: 100%;">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="display: block; margin-bottom: 8px; font-weight: 500;">公网 ZLMediaKit 推流根地址</label>
+                        <input v-model="discovery.rtmp_server" placeholder="例如 rtmp://36.129.19.14:1935/live" style="width: 100%;">
+                        <div style="font-size: 12px; color: #666; margin-top: 6px; line-height: 1.4;">
+                            系统将自动拼接为: <code>rtmp://36.129.19.14:1935/live/cam_IP</code><br>
+                            (格式: rtmp://公网IP:1935/应用名)
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="display: block; margin-bottom: 8px; visibility: hidden;">操作</label>
+                        <button class="btn" @click="startDiscovery" :disabled="isSearching" style="height: 38px; padding: 0 20px; width: 100%;">
+                            {{ isSearching ? '搜索中...' : '🔍 自动搜索并生成' }}
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 常见设备配置指南 -->
+                <details style="margin-top: 15px; color: #666; font-size: 13px; cursor: pointer;">
+                    <summary>如何找到海康、萤石、小米等设备？(点击查看帮助)</summary>
+                    <div style="margin-top: 10px; padding: 10px; background: #fff; border-radius: 4px; border: 1px solid #eee;">
+                        <p><b>1. 海康威视 (Hikvision):</b><br>
+                        - 必须进入网页后台 (网络 -> 高级配置 -> 集成协议)，勾选 <b>启用 ONVIF</b>。<br>
+                        - 必须创建一个 <b>ONVIF 用户</b> (账号通常不是网页登录的 admin，需要单独添加)。<br>
+                        - 搜索时使用该 ONVIF 账号密码。</p>
+                        
+                        <p><b>2. 萤石云 (Ezviz):</b><br>
+                        - 账号通常为 <code>admin</code>。<br>
+                        - 密码通常是设备机身标签上的 <b>6位大写验证码</b> (Verification Code)。<br>
+                        - 需确保设备和网关在同一局域网。</p>
+                        
+                        <p><b>3. 小米 (Xiaomi):</b><br>
+                        - 大部分家用款 <b>不支持</b> ONVIF/RTSP，无法被搜索到。<br>
+                        - 部分 "Pro" 版或破解固件可能支持，请查阅具体型号说明。</p>
+                        
+                        <p><b>4. 大华 (Dahua):</b><br>
+                        - 同样需要开启 ONVIF 协议，通常默认开启。</p>
+                    </div>
+                </details>
+            </div>
+
+            <!-- 搜索结果列表 -->
+            <div v-if="discoveredDevices.length > 0">
+                <h4>搜索结果 ({{ discoveredDevices.length }} 个设备)</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>IP / 名称</th>
+                            <th>生成的 RTSP 地址</th>
+                            <th>生成的 RTMP 地址</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="dev in discoveredDevices" :key="dev.ip">
+                            <td>
+                                <div><b>{{ dev.ip }}</b></div>
+                                <div style="font-size: 12px; color: #888;">{{ dev.name }}</div>
+                            </td>
+                            <td><input v-model="dev.rtsp_url" style="font-size: 12px;"></td>
+                            <td><input v-model="dev.rtmp_url" style="font-size: 12px;"></td>
+                            <td>
+                                <button class="btn" @click="addDiscoveredStream(dev)">添加</button>
+                                <button class="btn" style="margin-left: 5px; background-color: #722ed1;" @click="openOnvifControl(dev)">ONVIF控制</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div style="margin-top: 10px; text-align: right;">
+                    <button class="btn" @click="addAllDiscovered">批量添加所有</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ONVIF 控制台 -->
+        <div class="card" v-if="currentOnvifDevice">
+            <div class="header">
+                <h3>ONVIF 控制台: {{ currentOnvifDevice.ip }}</h3>
+                <button class="btn btn-danger" @click="currentOnvifDevice = null">关闭</button>
+            </div>
+            <div v-if="onvifLoading">正在连接设备...</div>
+            <div v-else-if="onvifError" style="color: red;">{{ onvifError }}</div>
+            <div v-else>
+                <onvif-camera-player
+                    :ip="currentOnvifDevice.ip"
+                    :port="currentOnvifDevice.port || 80"
+                    :username="currentOnvifDevice.username"
+                    :password="currentOnvifDevice.password"
+                    :profile-token="currentOnvifDevice.profileToken"
+                    :snapshot-url="currentOnvifDevice.snapshotUrl"
+                    :ptz-enabled="currentOnvifDevice.ptzEnabled"
+                ></onvif-camera-player>
+            </div>
+        </div>
+
+        <!-- 添加推流 (手动) -->
+        <div class="card">
+            <h3>手动添加任务</h3>
+            <div style="display: grid; grid-template-columns: 1fr 2fr 2fr auto; gap: 10px; align-items: end;">
+                <div class="form-group">
+                    <label>任务ID</label>
+                    <input v-model="newStream.id" placeholder="例如: cam1">
+                </div>
+                <div class="form-group">
+                    <label>RTSP 源地址 (主/子码流)</label>
+                    <input v-model="newStream.rtsp" placeholder="rtsp://admin:pass@192.168.1.x:554/...">
+                </div>
+                <div class="form-group">
+                    <label>RTMP 目标地址</label>
+                    <input v-model="newStream.rtmp" placeholder="rtmp://192.168.1.x/live/cam1">
+                </div>
+                <div class="form-group">
+                    <button class="btn" @click="addStream" :disabled="!newStream.id || !newStream.rtsp || !newStream.rtmp">启动推流</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 推流列表 -->
+        <div class="card">
+            <h3>活跃推流列表</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>源地址</th>
+                        <th>目标地址</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="(info, id) in streams" :key="id">
+                        <td>{{ id }}</td>
+                        <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" :title="info.rtsp">{{ info.rtsp }}</td>
+                        <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" :title="info.rtmp">{{ info.rtmp }}</td>
+                        <td>
+                            <span v-if="info.running" style="color: green">● 运行中</span>
+                            <span v-else style="color: red">● 已停止</span>
+                        </td>
+                        <td>
+                            <button class="btn" @click="previewStream(id, info.rtmp)" style="margin-right: 10px; background-color: #52c41a;">预览</button>
+                            <button class="btn btn-danger" @click="stopStream(id)">停止</button>
+                        </td>
+                    </tr>
+                    <tr v-if="Object.keys(streams).length === 0">
+                        <td colspan="5" style="text-align: center; color: #999;">暂无推流任务</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 预览弹窗 -->
+        <div class="preview-modal" v-if="previewUrl">
+            <div class="preview-content">
+                <div style="margin-bottom: 10px;">
+                    <span style="color: white; font-weight: bold;">实时预览 (HTTP-FLV)</span>
+                    <span class="close-btn" @click="closePreview">&times;</span>
+                </div>
+                <video id="videoElement" controls autoplay></video>
+                <div style="color: #aaa; font-size: 12px; margin-top: 5px;">
+                    注意：预览功能需要目标 RTMP 服务器支持 HTTP-FLV 输出 (如 ZLMediaKit/Nginx-http-flv-module)。<br>
+                    当前播放地址: {{ previewUrl }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted, onUnmounted } = Vue;
+
+        const OnvifCameraPlayer = {
+            template: `
+            <div class="onvif-player" style="border: 1px solid #ddd; padding: 10px; border-radius: 4px;">
+                <div style="margin-bottom: 10px; font-weight: bold;">Profile: {{ profileToken }}</div>
+                
+                <div class="video-container" style="position: relative; background: #000; min-height: 300px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                    <img v-if="currentSnapshot" :src="currentSnapshot" style="max-width: 100%; max-height: 400px; object-fit: contain;">
+                    <div v-else style="color: #666;">暂无画面</div>
+                    
+                    <div style="position: absolute; top: 10px; right: 10px; display: flex; gap: 5px;">
+                        <button class="btn" style="padding: 4px 8px; font-size: 12px;" @click="refreshSnapshot">📸 刷新</button>
+                        <label style="color: white; font-size: 12px; background: rgba(0,0,0,0.5); padding: 4px; border-radius: 4px;"><input type="checkbox" v-model="autoRefresh"> 自动刷新</label>
+                    </div>
+                </div>
+
+                <div class="controls" style="margin-top: 15px; display: flex; gap: 20px; flex-wrap: wrap;">
+                    <!-- PTZ Panel -->
+                    <div class="ptz-panel" v-if="ptzEnabled">
+                        <div style="font-size: 12px; margin-bottom: 5px; text-align: center; font-weight: bold;">云台控制</div>
+                        <div style="display: grid; grid-template-columns: repeat(3, 40px); gap: 5px; justify-content: center;">
+                            <button class="btn" @mousedown="move(-0.5, 0.5)" @mouseup="stop" @mouseleave="stop">↖</button>
+                            <button class="btn" @mousedown="move(0, 0.5)" @mouseup="stop" @mouseleave="stop">↑</button>
+                            <button class="btn" @mousedown="move(0.5, 0.5)" @mouseup="stop" @mouseleave="stop">↗</button>
+                            
+                            <button class="btn" @mousedown="move(-0.5, 0)" @mouseup="stop" @mouseleave="stop">←</button>
+                            <button class="btn" @click="stop">●</button>
+                            <button class="btn" @mousedown="move(0.5, 0)" @mouseup="stop" @mouseleave="stop">→</button>
+                            
+                            <button class="btn" @mousedown="move(-0.5, -0.5)" @mouseup="stop" @mouseleave="stop">↙</button>
+                            <button class="btn" @mousedown="move(0, -0.5)" @mouseup="stop" @mouseleave="stop">↓</button>
+                            <button class="btn" @mousedown="move(0.5, -0.5)" @mouseup="stop" @mouseleave="stop">↘</button>
+                        </div>
+                        <div style="display: flex; justify-content: center; gap: 5px; margin-top: 5px;">
+                            <button class="btn" @mousedown="zoom(0.5)" @mouseup="stop" @mouseleave="stop">🔍+</button>
+                            <button class="btn" @mousedown="zoom(-0.5)" @mouseup="stop" @mouseleave="stop">🔍-</button>
+                        </div>
+                    </div>
+
+                    <!-- Presets -->
+                    <div class="presets" style="flex: 1; min-width: 200px;">
+                        <div style="font-size: 12px; margin-bottom: 5px; font-weight: bold;">预设位</div>
+                        <div v-if="presets.length === 0" style="color: #999; font-size: 12px;">无预设位或未加载</div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 5px; max-height: 150px; overflow-y: auto;">
+                            <button v-for="p in presets" :key="p.token" @click="gotoPreset(p.token)" class="btn" style="font-size: 12px; padding: 4px 8px; background-color: #fff; color: #333; border: 1px solid #ddd;">{{ p.name }}</button>
+                        </div>
+                        <button class="btn" style="margin-top: 5px; font-size: 12px;" @click="loadPresets">🔄 重新加载预设位</button>
+                    </div>
+                </div>
+            </div>
+            `,
+            props: ['ip', 'port', 'username', 'password', 'profileToken', 'snapshotUrl', 'ptzEnabled'],
+            setup(props) {
+                const currentSnapshot = ref('');
+                const autoRefresh = ref(false);
+                const presets = ref([]);
+                let refreshTimer = null;
+
+                const refreshSnapshot = () => {
+                    if (!props.snapshotUrl) return;
+                    const proxyUrl = `/api/onvif/snapshot?url=${encodeURIComponent(props.snapshotUrl)}&t=${Date.now()}`;
+                    currentSnapshot.value = proxyUrl;
+                };
+
+                const move = async (pan, tilt) => {
+                    try {
+                        await axios.post('/api/onvif/ptz/continuous-move', {
+                            ip: props.ip, port: props.port, username: props.username, password: props.password,
+                            profileToken: props.profileToken,
+                            pan, tilt, zoom: 0
+                        });
+                    } catch(e) { console.error(e); }
+                };
+
+                const zoom = async (z) => {
+                    try {
+                        await axios.post('/api/onvif/ptz/continuous-move', {
+                            ip: props.ip, port: props.port, username: props.username, password: props.password,
+                            profileToken: props.profileToken,
+                            pan: 0, tilt: 0, zoom: z
+                        });
+                    } catch(e) { console.error(e); }
+                };
+
+                const stop = async () => {
+                    try {
+                        await axios.post('/api/onvif/ptz/stop', {
+                            ip: props.ip, port: props.port, username: props.username, password: props.password,
+                            profileToken: props.profileToken
+                        });
+                    } catch(e) { console.error(e); }
+                };
+
+                const loadPresets = async () => {
+                    try {
+                        const res = await axios.get('/api/onvif/ptz/presets', {
+                            params: { ip: props.ip, port: props.port, username: props.username, password: props.password, profileToken: props.profileToken }
+                        });
+                        presets.value = res.data;
+                    } catch(e) { console.error("加载预设位失败", e); }
+                };
+
+                const gotoPreset = async (token) => {
+                    try {
+                        await axios.post('/api/onvif/ptz/goto-preset', {
+                            ip: props.ip, port: props.port, username: props.username, password: props.password,
+                            profileToken: props.profileToken,
+                            presetToken: token
+                        });
+                    } catch(e) { alert("调用预设位失败"); }
+                };
+
+                Vue.watch(autoRefresh, (val) => {
+                    if (val) {
+                        refreshSnapshot();
+                        refreshTimer = setInterval(refreshSnapshot, 1000);
+                    } else {
+                        clearInterval(refreshTimer);
+                    }
+                });
+
+                onMounted(() => {
+                    refreshSnapshot();
+                    if (props.ptzEnabled) loadPresets();
+                });
+                
+                onUnmounted(() => clearInterval(refreshTimer));
+
+                return { currentSnapshot, autoRefresh, presets, refreshSnapshot, move, zoom, stop, loadPresets, gotoPreset };
+            }
+        };
+
+        const app = createApp({
+            setup() {
+                const isLoggedIn = ref(false);
+                const loginForm = ref({ password: '' });
+                const loginError = ref('');
+
+                const stats = ref({ cpu_percent: 0, memory_percent: 0, net_sent_bytes: 0 });
+                const streams = ref({});
+                const newStream = ref({ id: '', rtsp: '', rtmp: '' });
+                
+                // 搜索相关状态
+                const discovery = ref({ username: 'admin', password: '', rtmp_server: 'rtmp://36.129.19.14:1935/live' });
+                const isSearching = ref(false);
+                const discoveredDevices = ref([]);
+
+                // ONVIF 控制相关
+                const currentOnvifDevice = ref(null);
+                const onvifLoading = ref(false);
+                const onvifError = ref(null);
+
+                const previewUrl = ref(null);
+                const fileInput = ref(null);
+                let flvPlayer = null;
+                let timer = null;
+
+                const formatBytes = (bytes) => {
+                    if (bytes === 0) return '0 B';
+                    const k = 1024;
+                    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+                    const i = Math.floor(Math.log(bytes) / Math.log(k));
+                    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+                };
+
+                const checkLogin = async () => {
+                    try {
+                        await axios.get('/api/stats');
+                        isLoggedIn.value = true;
+                        fetchData();
+                    } catch (e) {
+                        if (e.response && e.response.status === 401) {
+                            isLoggedIn.value = false;
+                        }
+                    }
+                };
+
+                const login = async () => {
+                    try {
+                        await axios.post('/api/login', { password: loginForm.value.password });
+                        isLoggedIn.value = true;
+                        loginError.value = '';
+                        fetchData();
+                    } catch (e) {
+                        loginError.value = e.response?.data?.detail || "登录失败";
+                    }
+                };
+
+                const logout = async () => {
+                    try {
+                        await axios.post('/api/logout');
+                        isLoggedIn.value = false;
+                        loginForm.value.password = '';
+                    } catch (e) {
+                        console.error(e);
+                    }
+                };
+
+                const fetchData = async () => {
+                    if (!isLoggedIn.value) return;
+                    try {
+                        const [statsRes, streamsRes] = await Promise.all([
+                            axios.get('/api/stats'),
+                            axios.get('/api/streams')
+                        ]);
+                        stats.value = statsRes.data;
+                        streams.value = streamsRes.data;
+                    } catch (e) {
+                        console.error(e);
+                    }
+                };
+
+                const startDiscovery = async () => {
+                    if (!discovery.value.rtmp_server) {
+                        alert("请输入 RTMP 服务器地址");
+                        return;
+                    }
+                    isSearching.value = true;
+                    discoveredDevices.value = [];
+                    try {
+                        const res = await axios.post('/api/discover', discovery.value);
+                        discoveredDevices.value = res.data;
+                        if (res.data.length === 0) {
+                            alert("未搜索到 ONVIF 设备，请确认摄像头和网关在同一局域网。");
+                        }
+                    } catch (e) {
+                        alert("搜索失败: " + e.message);
+                    } finally {
+                        isSearching.value = false;
+                    }
+                };
+
+                const openOnvifControl = async (dev) => {
+                    currentOnvifDevice.value = null;
+                    onvifLoading.value = true;
+                    onvifError.value = null;
+                    
+                    try {
+                        // 1. Detect device info and profiles
+                        const res = await axios.post('/api/onvif/detect', {
+                            ip: dev.ip,
+                            username: discovery.value.username,
+                            password: discovery.value.password
+                        });
+                        
+                        const data = res.data;
+                        if (!data.profiles || data.profiles.length === 0) {
+                            throw new Error("未找到媒体配置文件 (Profiles)");
+                        }
+                        
+                        currentOnvifDevice.value = {
+                            ip: dev.ip,
+                            port: 80, // Default or detected
+                            username: discovery.value.username,
+                            password: discovery.value.password,
+                            profileToken: data.profiles[0].token,
+                            snapshotUrl: data.snapshotUrl,
+                            ptzEnabled: data.ptzEnabled
+                        };
+                    } catch (e) {
+                        onvifError.value = "连接设备失败: " + (e.response?.data?.detail || e.message);
+                        // Keep the card open to show error
+                        currentOnvifDevice.value = { ip: dev.ip }; 
+                    } finally {
+                        onvifLoading.value = false;
+                    }
+                };
+
+                const addDiscoveredStream = async (dev) => {
+                    try {
+                        await axios.post('/api/stream/start', {
+                            stream_id: dev.stream_id,
+                            rtsp_url: dev.rtsp_url,
+                            rtmp_url: dev.rtmp_url
+                        });
+                        // 移除已添加的
+                        discoveredDevices.value = discoveredDevices.value.filter(d => d.ip !== dev.ip);
+                        fetchData();
+                        // alert(`设备 ${dev.ip} 添加成功`);
+                    } catch (e) {
+                        alert(`添加 ${dev.ip} 失败: ` + (e.response?.data?.detail || e.message));
+                    }
+                };
+
+                const addAllDiscovered = async () => {
+                    if (!confirm(`确定要批量添加 ${discoveredDevices.value.length} 个设备吗?`)) return;
+                    for (const dev of discoveredDevices.value) {
+                        await addDiscoveredStream(dev);
+                    }
+                    alert("批量操作完成");
+                };
+
+                const addStream = async () => {
+                    try {
+                        await axios.post('/api/stream/start', {
+                            stream_id: newStream.value.id,
+                            rtsp_url: newStream.value.rtsp,
+                            rtmp_url: newStream.value.rtmp
+                        });
+                        alert('推流启动成功');
+                        newStream.value = { id: '', rtsp: '', rtmp: '' };
+                        fetchData();
+                    } catch (e) {
+                        alert('启动失败: ' + (e.response?.data?.detail || e.message));
+                    }
+                };
+
+                const stopStream = async (id) => {
+                    if (!confirm(`确定要停止任务 ${id} 吗?`)) return;
+                    try {
+                        await axios.post(`/api/stream/stop/${id}`);
+                        fetchData();
+                    } catch (e) {
+                        alert('停止失败: ' + e.message);
+                    }
+                };
+
+                const previewStream = (id, rtmpUrl) => {
+                    // 尝试从 RTMP URL 推断 HTTP-FLV URL
+                    // 假设 ZLMediaKit 规则: rtmp://ip:1935/app/stream -> http://ip:8092/app/stream.live.flv
+                    let defaultFlv = "";
+                    if (rtmpUrl && rtmpUrl.startsWith("rtmp://")) {
+                        // 1. 替换协议
+                        let tempUrl = rtmpUrl.replace("rtmp://", "http://");
+                        
+                        // 2. 智能替换端口 (RTMP 1935 -> HTTP 8092)
+                        // 根据您的服务器配置，HTTP-FLV 端口为 8092
+                        if (tempUrl.includes(":1935")) {
+                            tempUrl = tempUrl.replace(":1935", ":8092");
+                        }
+                        
+                        defaultFlv = tempUrl;
+                        // 3. 确保以 .live.flv 结尾 (ZLMediaKit 常见格式)
+                        if (!defaultFlv.endsWith(".flv")) {
+                            defaultFlv += ".live.flv";
+                        }
+                    }
+
+                    const url = prompt("请输入 HTTP-FLV 播放地址:\n(注意: 您的服务器 HTTP 端口是 8092)", defaultFlv);
+                    if (url) {
+                        previewUrl.value = url;
+                        setTimeout(() => {
+                            if (flvjs.isSupported()) {
+                                const videoElement = document.getElementById('videoElement');
+                                if (flvPlayer) {
+                                    flvPlayer.destroy();
+                                }
+                                flvPlayer = flvjs.createPlayer({
+                                    type: 'flv',
+                                    url: url,
+                                    isLive: true,
+                                    hasAudio: false
+                                }, {
+                                    enableStashBuffer: false, // 禁用缓冲，降低延迟
+                                    stashInitialSize: 128     // 减少初始缓存大小
+                                });
+                                flvPlayer.attachMediaElement(videoElement);
+                                flvPlayer.load();
+                                flvPlayer.play().catch(e => {
+                                    console.error("播放失败:", e);
+                                    alert("播放失败: " + e.message);
+                                });
+                            } else {
+                                alert("您的浏览器不支持 FLV 播放");
+                            }
+                        }, 100);
+                    }
+                };
+
+                const closePreview = () => {
+                    if (flvPlayer) {
+                        flvPlayer.destroy();
+                        flvPlayer = null;
+                    }
+                    previewUrl.value = null;
+                };
+
+                const triggerUpload = () => {
+                    fileInput.value.click();
+                };
+
+                const handleFileUpload = async (event) => {
+                    const file = event.target.files[0];
+                    if (!file) return;
+
+                    const formData = new FormData();
+                    formData.append('file', file);
+
+                    try {
+                        await axios.post('/api/upload/logo', formData, {
+                            headers: {
+                                'Content-Type': 'multipart/form-data'
+                            }
+                        });
+                        alert("Logo 上传成功，请刷新页面");
+                        window.location.reload();
+                    } catch (e) {
+                        alert("上传失败: " + e.message);
+                    }
+                };
+
+                // Axios interceptor
+                axios.interceptors.response.use(
+                    response => response,
+                    error => {
+                        if (error.response && error.response.status === 401) {
+                            isLoggedIn.value = false;
+                        }
+                        return Promise.reject(error);
+                    }
+                );
+
+                onMounted(() => {
+                    checkLogin();
+                    timer = setInterval(() => {
+                        if (isLoggedIn.value) fetchData();
+                    }, 5000);
+                });
+
+                onUnmounted(() => {
+                    clearInterval(timer);
+                });
+
+                return {
+                    isLoggedIn, loginForm, loginError, login, logout,
+                    stats, streams, newStream, previewUrl, discovery, isSearching, discoveredDevices,
+                    currentOnvifDevice, onvifLoading, onvifError, fileInput,
+                    formatBytes, fetchData, addStream, stopStream, previewStream, closePreview,
+                    startDiscovery, addDiscoveredStream, addAllDiscovered, openOnvifControl,
+                    triggerUpload, handleFileUpload
+                };
+            }
+        });
+        
+        app.component('onvif-camera-player', OnvifCameraPlayer);
+        app.mount('#app');
+    </script>
+</body>
+</html>

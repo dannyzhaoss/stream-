@@ -1,0 +1,17 @@
+[Unit]
+Description=H618 Smart Gateway Service
+After=network.target
+
+[Service]
+User=root
+Group=root
+WorkingDirectory=/home/orangepi/smart_gateway
+ExecStart=/usr/bin/python3 /home/orangepi/smart_gateway/main.py
+Restart=always
+RestartSec=5
+
+# 资源限制 (可选，防止内存泄漏导致死机)
+# MemoryLimit=500M
+
+[Install]
+WantedBy=multi-user.target

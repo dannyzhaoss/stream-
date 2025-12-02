@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WIFI 配置 - 联鲸智能网关</title>
+    <script src="/static/js/vue.global.min.js"></script>
+    <script src="/static/js/axios.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background-color: #f0f2f5; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; color: white; background-color: #1890ff; }
+        .btn-secondary { background-color: #8c8c8c; }
+        .btn:disabled { background-color: #ccc; cursor: not-allowed; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        input { padding: 8px; border: 1px solid #ddd; border-radius: 4px; width: 100%; box-sizing: border-box; }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 20px; border-radius: 8px; width: 300px; }
+        .status-connected { color: #52c41a; font-weight: bold; }
+        .status-disconnected { color: #ff4d4f; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="app" class="container">
+        <div class="header">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <h1 style="margin: 0; font-size: 24px; color: #333;">WIFI 配置</h1>
+            </div>
+            <a href="/" class="btn btn-secondary" style="text-decoration: none;">返回首页</a>
+        </div>
+
+        <!-- 当前状态 -->
+        <div class="card">
+            <h3>当前状态</h3>
+            <div v-if="loadingStatus">获取状态中...</div>
+            <div v-else>
+                <p>状态: <span :class="status.connected ? 'status-connected' : 'status-disconnected'">{{ status.connected ? '已连接' : '未连接' }}</span></p>
+                <p v-if="status.connected">SSID: <b>{{ status.ssid }}</b></p>
+                <p v-if="status.connected">IP地址: <b>{{ status.ip }}</b></p>
+                <p v-if="status.error" style="color: red;">错误: {{ status.error }}</p>
+            </div>
+        </div>
+
+        <!-- WIFI 列表 -->
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3>可用网络</h3>
+                <button class="btn" @click="scanWifi" :disabled="scanning">{{ scanning ? '扫描中...' : '刷新列表' }}</button>
+            </div>
+            
+            <div v-if="error" style="color: red; margin-top: 10px;">{{ error }}</div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>SSID</th>
+                        <th>信号</th>
+                        <th>加密</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="net in networks" :key="net.ssid">
+                        <td>
+                            {{ net.ssid }}
+                            <span v-if="net.active" style="color: #52c41a; font-size: 12px; margin-left: 5px;">(当前连接)</span>
+                        </td>
+                        <td>{{ net.bars }} ({{ net.signal }}%)</td>
+                        <td>{{ net.security }}</td>
+                        <td>
+                            <button v-if="!net.active" class="btn" @click="openConnectModal(net)">连接</button>
+                            <span v-else style="color: #999;">已连接</span>
+                        </td>
+                    </tr>
+                    <tr v-if="networks.length === 0 && !scanning">
+                        <td colspan="4" style="text-align: center; color: #999;">暂无网络或未扫描</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 连接弹窗 -->
+        <div class="modal" v-if="showModal">
+            <div class="modal-content">
+                <h3>连接到 {{ selectedNetwork?.ssid }}</h3>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px;">密码</label>
+                    <input type="password" v-model="password" placeholder="请输入WIFI密码" @keyup.enter="connect">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button class="btn btn-secondary" @click="showModal = false">取消</button>
+                    <button class="btn" @click="connect" :disabled="connecting">{{ connecting ? '连接中...' : '确定' }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted } = Vue;
+
+        createApp({
+            setup() {
+                const status = ref({});
+                const networks = ref([]);
+                const scanning = ref(false);
+                const loadingStatus = ref(false);
+                const error = ref('');
+                
+                const showModal = ref(false);
+                const selectedNetwork = ref(null);
+                const password = ref('');
+                const connecting = ref(false);
+
+                const getStatus = async () => {
+                    loadingStatus.value = true;
+                    try {
+                        const res = await axios.get('/api/wifi/status');
+                        status.value = res.data;
+                    } catch (e) {
+                        console.error(e);
+                    } finally {
+                        loadingStatus.value = false;
+                    }
+                };
+
+                const scanWifi = async () => {
+                    scanning.value = true;
+                    error.value = '';
+                    try {
+                        const res = await axios.get('/api/wifi/scan');
+                        networks.value = res.data;
+                    } catch (e) {
+                        error.value = "扫描失败: " + (e.response?.data?.detail || e.message);
+                    } finally {
+                        scanning.value = false;
+                    }
+                };
+
+                const openConnectModal = (net) => {
+                    selectedNetwork.value = net;
+                    password.value = '';
+                    showModal.value = true;
+                };
+
+                const connect = async () => {
+                    if (!password.value) {
+                        alert("请输入密码");
+                        return;
+                    }
+                    connecting.value = true;
+                    try {
+                        await axios.post('/api/wifi/connect', {
+                            ssid: selectedNetwork.value.ssid,
+                            password: password.value
+                        });
+                        alert("连接成功！");
+                        showModal.value = false;
+                        getStatus();
+                        scanWifi();
+                    } catch (e) {
+                        alert("连接失败: " + (e.response?.data?.detail || e.message));
+                    } finally {
+                        connecting.value = false;
+                    }
+                };
+
+                onMounted(() => {
+                    getStatus();
+                    scanWifi();
+                });
+
+                return {
+                    status, networks, scanning, loadingStatus, error,
+                    showModal, selectedNetwork, password, connecting,
+                    getStatus, scanWifi, openConnectModal, connect
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

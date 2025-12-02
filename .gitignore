@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.log
+logs/
+venv/
+.DS_Store
+smart_gateway/logs/
+.vscode-server/
+*.tar.gz
